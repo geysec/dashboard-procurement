@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Procurement Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/chartjs-plugin-datalabels/2.2.0/chartjs-plugin-datalabels.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="header">
+  <div class="header-left">
+    <h1>Procurement</h1>
+    
+  </div>
+  <div class="badge-live"><span></span> Atualizado</div>
+</div>
+
+<div class="main">
+
+  <!-- Upload -->
+  <div class="upload-section" id="upload-zone">
+    <div class="upload-header" onclick="document.getElementById('file-input').click()">
+      <div class="upload-header-left">
+        <div class="upload-icon">&#8593;</div>
+        <div>
+          <h3>Atualizar base de dados</h3>
+          <p>Carregue nova planilha para atualizar os indicadores · .xlsx ou .csv</p>
+        </div>
+      </div>
+      <button class="upload-btn" onclick="event.stopPropagation(); document.getElementById('file-input').click()">Selecionar arquivo</button>
+    </div>
+    <div id="upload-status"></div>
+    <input type="file" id="file-input" accept=".xlsx,.xls,.csv">
+  </div>
+
+  <!-- Filtro de mês -->
+  <div class="mes-filter-bar">
+    <span class="mes-filter-label">Período</span>
+    <div class="mes-btns" id="mes-btns">
+      <button class="mes-btn active" data-mes="Total" onclick="filtrarMes('Total',this)">Total</button>
+      <button class="mes-btn" data-mes="01_jan" onclick="filtrarMes('01_jan',this)">Jan</button>
+      <button class="mes-btn" data-mes="02_Fev" onclick="filtrarMes('02_Fev',this)">Fev</button>
+      <button class="mes-btn" data-mes="03_Mar" onclick="filtrarMes('03_Mar',this)">Mar</button>
+      <button class="mes-btn" data-mes="04_Abr" onclick="filtrarMes('04_Abr',this)">Abr</button>
+      <button class="mes-btn" data-mes="05_Mai" onclick="filtrarMes('05_Mai',this)">Mai</button>
+      <button class="mes-btn" data-mes="06_Jun" onclick="filtrarMes('06_Jun',this)">Jun</button>
+    </div>
+  </div>
+
+  <!-- KPIs Big Numbers -->
+  <div class="kpi-grid" id="kpi-grid">
+    <div class="kpi-card blue">
+      <div class="kpi-label">Total de Pedidos</div>
+      <div class="kpi-value" id="kpi-total">198</div>
+      <div class="kpi-sub" id="kpi-total-sub">Jan–Jun · todos os registros</div>
+      <div class="kpi-icon">#</div>
+    </div>
+    <div class="kpi-card green">
+      <div class="kpi-label">Save</div>
+      <div class="kpi-value" id="kpi-save">R$ 51.081</div>
+      <div class="kpi-sub" id="kpi-save-sub">Economia sobre valor bruto</div>
+      <div class="kpi-icon">↓</div>
+    </div>
+    <div class="kpi-card amber">
+      <div class="kpi-label">SLA Médio</div>
+      <div class="kpi-value" id="kpi-sla">1,9 dias</div>
+      <div class="kpi-sub" id="kpi-sla-sub">43 pedidos com SLA registrado</div>
+      <div class="kpi-icon">⏱</div>
+    </div>
+    <div class="kpi-card purple">
+      <div class="kpi-label">Pedidos em Aberto</div>
+      <div class="kpi-value" id="kpi-aberto">24</div>
+      <div class="kpi-sub" id="kpi-aberto-sub">19 em andamento · 5 em cotação</div>
+      <div class="kpi-icon">!</div>
+    </div>
+  </div>
+
+  <!-- Charts Row 1 -->
+  <div class="charts-row">
+    <div class="chart-card">
+      <div class="chart-title">Evolução mensal de gastos</div>
+      <div class="chart-sub">Valor bruto vs. valor com desconto · R$</div>
+      <div class="legend">
+        <div class="legend-item"><div class="legend-dot" style="background:#4f8ef7"></div>Valor Bruto</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#34d399"></div>Com Desconto</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#f59e0b"></div>Save</div>
+      </div>
+      <div class="chart-wrap" style="height:220px">
+        <canvas id="chart-monthly" role="img" aria-label="Evolução mensal de gastos de Jan a Jun"></canvas>
+      </div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Pedidos por mês</div>
+      <div class="chart-sub">Quantidade de pedidos · Jan–Jun</div>
+      <div class="chart-wrap" style="height:260px">
+        <canvas id="chart-pedidos-mes" role="img" aria-label="Pedidos por mês"></canvas>
+      </div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Status dos pedidos</div>
+      
+      <div class="status-list" id="status-list">
+        <div class="status-row">
+          <div class="status-label"><div class="dot" style="background:#34d399"></div>Concluído</div>
+          <div class="status-bar-bg"><div class="status-bar-fill" style="width:85.9%;background:#34d399"></div></div>
+          <div class="status-num">170</div>
+        </div>
+        <div class="status-row">
+          <div class="status-label"><div class="dot" style="background:#4f8ef7"></div>Em andamento</div>
+          <div class="status-bar-bg"><div class="status-bar-fill" style="width:9.6%;background:#4f8ef7"></div></div>
+          <div class="status-num">19</div>
+        </div>
+        <div class="status-row">
+          <div class="status-label"><div class="dot" style="background:#f59e0b"></div>Em cotação</div>
+          <div class="status-bar-bg"><div class="status-bar-fill" style="width:2.5%;background:#f59e0b"></div></div>
+          <div class="status-num">5</div>
+        </div>
+        <div class="status-row">
+          <div class="status-label"><div class="dot" style="background:#8b91a8"></div>Adiado</div>
+          <div class="status-bar-bg"><div class="status-bar-fill" style="width:1%;background:#8b91a8"></div></div>
+          <div class="status-num">2</div>
+        </div>
+        <div class="status-row">
+          <div class="status-label"><div class="dot" style="background:#f87171"></div>Reprovado</div>
+          <div class="status-bar-bg"><div class="status-bar-fill" style="width:1%;background:#f87171"></div></div>
+          <div class="status-num">2</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Charts Row 2 -->
+  <div class="charts-row2">
+    <div class="chart-card">
+      <div class="chart-title">Gasto por tipo de material</div>
+      
+      <div class="chart-wrap" style="height:220px">
+        <canvas id="chart-material" role="img" aria-label="Gasto por categoria de material"></canvas>
+      </div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Centro de Custo</div>
+      
+      <div class="chart-wrap" style="height:220px">
+        <canvas id="chart-cc" role="img" aria-label="Pedidos por centro de custo"></canvas>
+      </div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Tipos de pedido</div>
+      <div class="chart-sub">PC · PG · AD · ES</div>
+      <div class="chart-wrap" style="height:220px">
+        <canvas id="chart-tipo" role="img" aria-label="Distribuição por tipo de pedido"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ SEÇÃO NEGOCIAÇÕES ═══ -->
+  <div class="section-divider">
+    <span>Negociações & Contratos</span>
+  </div>
+
+  <!-- Internet -->
+  <div class="nego-row">
+    <div class="chart-card nego-card">
+      <div class="nego-header">
+        <div>
+          <div class="chart-title">Internet</div>
+          
+        </div>
+        
+      </div>
+      <div class="nego-body">
+        <div class="nego-compare">
+          <div class="nego-fornec old">
+            <div class="nego-tag old-tag">Contrato Anterior</div>
+            <div class="nego-name">Mundivox</div>
+            <div class="nego-detail"><span class="detail-label">Valor mensal</span><span class="detail-val red-val">R$ 2.352,85</span></div>
+            <div class="nego-detail"><span class="detail-label">Banda</span><span class="detail-val">200 Mbps</span></div>
+            <div class="nego-detail"><span class="detail-label">Término</span><span class="detail-val">27/06/2026</span></div>
+          </div>
+          <div class="nego-arrow">→</div>
+          <div class="nego-fornec new">
+            <div class="nego-tag new-tag">Novo Contrato</div>
+            <div class="nego-name">Vivo</div>
+            <div class="nego-detail"><span class="detail-label">Valor mensal</span><span class="detail-val green-val">R$ 1.500,00</span></div>
+            <div class="nego-detail"><span class="detail-label">Instalação</span><span class="detail-val">Isento</span></div>
+            <div class="nego-detail"><span class="detail-label">Banda</span><span class="detail-val">400 Mbps</span></div>
+            <div class="nego-detail"><span class="detail-label">Prazo</span><span class="detail-val">36 meses (até 03/06/2029)</span></div>
+          </div>
+        </div>
+        <div class="nego-chart-wrap">
+          <canvas id="chart-internet" style="height:160px"></canvas>
+          <div class="save-projection">
+            <div class="save-proj-item">
+              <span class="save-proj-label">Save / mês</span>
+              <span class="save-proj-val">R$ 852,85</span>
+            </div>
+            <div class="save-proj-divider"></div>
+            <div class="save-proj-item">
+              <span class="save-proj-label">12 meses</span>
+              <span class="save-proj-val">R$ 10.234,20</span>
+            </div>
+            <div class="save-proj-divider"></div>
+            <div class="save-proj-item">
+              <span class="save-proj-label">36 meses</span>
+              <span class="save-proj-val highlight">R$ 30.702,60</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Seguro Fiança -->
+  <div class="nego-row">
+    <div class="chart-card nego-card">
+      <div class="nego-header">
+        <div>
+          <div class="chart-title">Seguro Fiança</div>
+          
+        </div>
+        
+      </div>
+      <div class="nego-body">
+        <div class="nego-compare" style="justify-content:center; gap:32px">
+          <div class="nego-fornec old" style="flex:0 0 auto; min-width:160px">
+            <div class="nego-tag old-tag">Valor Full</div>
+            <div class="nego-name" style="font-size:20px">R$ 55.204,74</div>
+          </div>
+          <div class="nego-arrow">→</div>
+          <div class="nego-fornec new" style="flex:0 0 auto; min-width:160px">
+            <div class="nego-tag new-tag">Com Desconto</div>
+            <div class="nego-name" style="font-size:20px">R$ 47.475,75</div>
+          </div>
+        </div>
+        <div class="nego-chart-wrap">
+          <canvas id="chart-fianca" style="height:160px"></canvas>
+          <div class="save-projection">
+            <div class="save-proj-item">
+              <span class="save-proj-label">Save / mês</span>
+              <span class="save-proj-val">R$ 351,32</span>
+            </div>
+            <div class="save-proj-divider"></div>
+            <div class="save-proj-item">
+              <span class="save-proj-label">12 meses</span>
+              <span class="save-proj-val">R$ 4.215,82</span>
+            </div>
+            <div class="save-proj-divider"></div>
+            <div class="save-proj-item">
+              <span class="save-proj-label">22 meses</span>
+              <span class="save-proj-val highlight">R$ 7.729,73</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Plataforma de Assinatura -->
+  <div class="nego-row">
+    <div class="chart-card nego-card">
+      <div class="nego-header">
+        <div>
+          <div class="chart-title">Plataforma de Assinatura Digital</div>
+          
+        </div>
+        
+      </div>
+      <div class="nego-body">
+        <div class="nego-compare">
+          <div class="nego-fornec old">
+            <div class="nego-tag old-tag">Contrato Anterior</div>
+            <div class="nego-name">Clicksign</div>
+            <div class="nego-detail"><span class="detail-label">Valor mensal</span><span class="detail-val red-val">R$ 281,38</span></div>
+            <div class="nego-detail"><span class="detail-label">Término</span><span class="detail-val">07/2026</span></div>
+          </div>
+          <div class="nego-arrow">→</div>
+          <div class="nego-fornec new">
+            <div class="nego-tag new-tag">Novo Contrato</div>
+            <div class="nego-name">D4sign</div>
+            <div class="nego-detail"><span class="detail-label">Valor mensal</span><span class="detail-val green-val">R$ 99,00</span></div>
+            <div class="nego-detail"><span class="detail-label">Prazo</span><span class="detail-val">1 ano</span></div>
+            <div class="nego-detail"><span class="detail-label">Bônus</span><span class="detail-val" style="color:var(--cyan)">+50 créditos WhatsApp</span></div>
+          </div>
+        </div>
+        <div class="nego-chart-wrap">
+          <canvas id="chart-assinatura" style="height:160px"></canvas>
+          <div class="save-projection">
+            <div class="save-proj-item">
+              <span class="save-proj-label">Save / mês</span>
+              <span class="save-proj-val">R$ 182,38</span>
+            </div>
+            <div class="save-proj-divider"></div>
+            <div class="save-proj-item">
+              <span class="save-proj-label">12 meses</span>
+              <span class="save-proj-val highlight">R$ 2.188,56</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pluxe -->
+  <div class="nego-row" style="margin-bottom:32px">
+    <div class="chart-card nego-card" style="border-color:rgba(124,94,247,0.3)">
+      <div class="nego-header">
+        <div>
+          <div class="chart-title">Pluxe</div>
+          <div class="chart-sub">Benefícios corporativos</div>
+        </div>
+        <div class="nego-save-badge" style="background:rgba(124,94,247,0.15);color:var(--accent2);border-color:rgba(124,94,247,0.3)">Em andamento</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tabela de pedidos -->
+
+
+</div>
+
+<div class="footer">Dashboard de Compras PLL 2026 · Pedido Pendente · Dados atualizados via upload</div>
+
+
+<script src="script.js"></script>
+</body>
+</html>
